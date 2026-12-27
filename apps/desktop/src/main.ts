@@ -48,14 +48,7 @@ function defaultDoc(): SlipDocument {
         order: 0,
         createdAt: now,
         updatedAt: now,
-        content: [
-          '# 今日聚焦',
-          '- [ ] 体验 Slip 桌面贴纸与卷起折叠',
-          '- [ ] 在设置中连接 Google Drive / Tasks / Calendar 同步',
-          '- [ ] 试试用 Agent（CLI 或 MCP）批量写入待办',
-          '',
-          '> 支持自由 Markdown 笔记与复选框混排。',
-        ].join('\n'),
+        content: '',
       },
       {
         id: 'tab_work',
@@ -63,7 +56,7 @@ function defaultDoc(): SlipDocument {
         order: 1,
         createdAt: now,
         updatedAt: now,
-        content: '# 工作清单\n- [ ] 整理本周核心事项\n',
+        content: '',
       },
       {
         id: 'tab_life',
@@ -71,7 +64,7 @@ function defaultDoc(): SlipDocument {
         order: 2,
         createdAt: now,
         updatedAt: now,
-        content: '# 随手记\n把一闪而过的想法先丢在这里，随时让 Agent 帮你整理。\n',
+        content: '',
       },
     ],
   };

@@ -182,8 +182,17 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
               }
               if (line.startsWith('> ')) {
                 return (
-                  <div key={idx} className="paper-quote">
-                    {line.slice(2)}
+                  <div key={idx} className="paper-todo-row">
+                    <div className="paper-quote" style={{ flex: 1 }}>
+                      {line.slice(2)}
+                    </div>
+                    <button
+                      className="todo-delete-btn"
+                      onClick={() => handleDeleteLine(idx)}
+                      title="删除此行"
+                    >
+                      <X size={13} />
+                    </button>
                   </div>
                 );
               }
@@ -191,13 +200,22 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
                 return <div key={idx} className="paper-spacer" />;
               }
               return (
-                <div
-                  key={idx}
-                  className="paper-text-line"
-                  onDoubleClick={() => setMode('markdown')}
-                  title="双击进入 Markdown 编辑"
-                >
-                  {line}
+                <div key={idx} className="paper-todo-row">
+                  <div
+                    className="paper-text-line"
+                    style={{ flex: 1 }}
+                    onDoubleClick={() => setMode('markdown')}
+                    title="双击进入 Markdown 编辑"
+                  >
+                    {line}
+                  </div>
+                  <button
+                    className="todo-delete-btn"
+                    onClick={() => handleDeleteLine(idx)}
+                    title="删除此行"
+                  >
+                    <X size={13} />
+                  </button>
                 </div>
               );
             })}
@@ -206,14 +224,22 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
                 style={{
                   color: 'var(--text-muted)',
                   fontSize: 13,
-                  padding: '24px 6px',
+                  padding: '24px 8px',
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
+                  flexDirection: 'column',
+                  gap: 8,
+                  lineHeight: 1.6,
                 }}
               >
-                <CheckSquare size={15} />
-                <span>这一页还是空的，在上方快速添加待办，或切换到 Markdown 自由书写。</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  <CheckSquare size={15} />
+                  <span>{tab.title === '灵感' ? '随手记' : `${tab.title}还是空的`}</span>
+                </div>
+                <div>
+                  {tab.title === '灵感'
+                    ? '把一闪而过的想法先丢在这里，随时让 Agent 帮你整理。'
+                    : '支持自由 Markdown 笔记与复选框混排。在上方直接添加待办，或切换 Markdown 自由书写。'}
+                </div>
               </div>
             )}
           </div>
