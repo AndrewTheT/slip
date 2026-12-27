@@ -1,0 +1,21 @@
+{
+  "name": "slip-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Slip — Minimalist desktop paper note & todo panel with Google Drive sync, PWA, CLI, and MCP support.",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@slip/core && npm run build --workspace=@slip/web && npm run build --workspace=@slip/desktop && npm run build --workspace=@slip/cli && npm run build --workspace=@slip/mcp",
+    "build:core": "npm run build --workspace=@slip/core",
+    "build:web": "npm run build --workspace=@slip/web",
+    "build:desktop": "npm run build --workspace=@slip/desktop",
+    "build:cli": "npm run build --workspace=@slip/cli",
+    "build:mcp": "npm run build --workspace=@slip/mcp",
+    "dev:web": "npm run dev --workspace=@slip/web",
+    "dev:desktop": "npm run start --workspace=@slip/desktop",
+    "test": "npm run test --workspace=@slip/core"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Slip — 桌面纸张便签",
+  "short_name": "Slip",
+  "description": "极简桌面纸张便签与待办面板，支持多端 Google Drive 同步。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
