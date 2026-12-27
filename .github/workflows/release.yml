@@ -1,0 +1,66 @@
+name: Build & Release Slip Desktop (Windows & macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v0.1.0)'
+        required: false
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            pack_cmd: npm run pack:win --workspace=@slip/desktop
+          - os: macos-latest
+            pack_cmd: npm run pack:mac --workspace=@slip/desktop
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build core, web, and desktop
+        run: |
+          npm run build:core
+          npm run build:web
+          npm run build:desktop
+
+      - name: Stage web bundle into desktop app
+        shell: bash
+        run: |
+          rm -rf apps/desktop/web-dist
+          cp -r apps/web/dist apps/desktop/web-dist
+
+      - name: Package desktop installer
+        run: ${{ matrix.pack_cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          generate_release_notes: true
+          files: |
+            release/*.exe
+            release/*.dmg
+            release/*.blockmap

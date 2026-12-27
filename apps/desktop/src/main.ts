@@ -237,8 +237,10 @@ function createWindow(): void {
   if (devUrl) {
     void mainWindow.loadURL(devUrl);
   } else {
-    const webIndex = path.resolve(__dirname, '../../web/dist/index.html');
-    void mainWindow.loadFile(webIndex);
+    const bundledIndex = path.resolve(__dirname, '../web-dist/index.html');
+    const workspaceIndex = path.resolve(__dirname, '../../web/dist/index.html');
+    const targetIndex = fs.existsSync(bundledIndex) ? bundledIndex : workspaceIndex;
+    void mainWindow.loadFile(targetIndex);
   }
 }
 
