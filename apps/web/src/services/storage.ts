@@ -140,7 +140,7 @@ export async function signInWithGoogle(config: SlipConfig): Promise<SlipConfig> 
     return updated;
   }
 
-  // Web / PWA OAuth implicit popup flow (for static GitHub Pages)
+  // Web / PWA OAuth flow: redirect in same tab on mobile/standalone PWA so popups are never blocked
   const redirectUri = `${window.location.origin}${window.location.pathname}`;
   const state = `slip_${Math.random().toString(36).slice(2)}`;
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -151,41 +151,32 @@ export async function signInWithGoogle(config: SlipConfig): Promise<SlipConfig> 
   authUrl.searchParams.set('state', state);
   authUrl.searchParams.set('prompt', 'consent');
 
-  const popup = window.open(authUrl.toString(), 'slip-google-auth', 'width=500,height=640');
-  if (!popup) {
-    throw new Error('浏览器拦截了登录弹窗，请允许弹窗后重试');
-  }
+  // Persist draft config (clientId, syncTasks, syncCalendar) before redirecting
+  await saveConfig(config);
+  window.location.href = authUrl.toString();
+  // Return current config while browser navigates away
+  return config;
+}
 
-  const tokenData = await new Promise<{ accessToken: string; expiresIn: number }>((resolve, reject) => {
-    const timer = window.setInterval(() => {
-      try {
-        if (popup.closed) {
-          window.clearInterval(timer);
-          reject(new Error('登录窗口已关闭'));
-          return;
-        }
-        if (popup.location.origin === window.location.origin && popup.location.hash.includes('access_token=')) {
-          const hashParams = new URLSearchParams(popup.location.hash.slice(1));
-          const accessToken = hashParams.get('access_token');
-          const expiresIn = Number(hashParams.get('expires_in') || '3600');
-          popup.close();
-          window.clearInterval(timer);
-          if (accessToken) {
-            resolve({ accessToken, expiresIn });
-          } else {
-            reject(new Error('未能获取 Google Access Token'));
-          }
-        }
-      } catch {
-        // cross-origin until redirected back
-      }
-    }, 300);
-  });
+export async function consumeWebOAuthCallbackIfPresent(
+  config: SlipConfig
+): Promise<SlipConfig | null> {
+  if (window.slipDesktop) return null;
+  if (!window.location.hash || !window.location.hash.includes('access_token=')) {
+    return null;
+  }
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const accessToken = hashParams.get('access_token');
+  const expiresIn = Number(hashParams.get('expires_in') || '3600');
+  // Clean sensitive token from URL bar immediately
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  if (!accessToken) return null;
 
   let userEmail = config.googleDrive.userEmail;
   try {
     const infoRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-      headers: { Authorization: `Bearer ${tokenData.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (infoRes.ok) {
       const info = (await infoRes.json()) as { email?: string };
@@ -199,8 +190,8 @@ export async function signInWithGoogle(config: SlipConfig): Promise<SlipConfig> 
     ...config,
     googleDrive: {
       ...config.googleDrive,
-      accessToken: tokenData.accessToken,
-      tokenExpiresAt: Date.now() + tokenData.expiresIn * 1000,
+      accessToken,
+      tokenExpiresAt: Date.now() + expiresIn * 1000,
       userEmail,
     },
   };

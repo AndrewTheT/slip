@@ -19,6 +19,7 @@ import { SettingsModal } from './components/SettingsModal';
 import { TodoOverviewModal } from './components/TodoOverviewModal';
 import {
   DEFAULT_CONFIG,
+  consumeWebOAuthCallbackIfPresent,
   isDesktopEnv,
   loadConfig,
   loadDocument,
@@ -54,7 +55,29 @@ export const App: React.FC = () => {
       const [loadedDoc, loadedCfg] = await Promise.all([loadDocument(), loadConfig()]);
       if (!mounted) return;
       setDoc(loadedDoc);
-      setConfig(loadedCfg);
+      const oauthCfg = await consumeWebOAuthCallbackIfPresent(loadedCfg);
+      if (!mounted) return;
+      if (oauthCfg) {
+        setConfig(oauthCfg);
+        flashToast(`已连接 Google 账号：${oauthCfg.googleDrive.userEmail || '授权成功'}`);
+        setIsSyncing(true);
+        void runFullGoogleSync(loadedDoc, oauthCfg)
+          .then((res) => {
+            if (!mounted) return;
+            setDoc(res.doc);
+            setConfig(res.config);
+            flashToast(`同步完成 · ${res.summaryText}`);
+          })
+          .catch((err) => {
+            if (!mounted) return;
+            flashToast(`同步失败：${err instanceof Error ? err.message : String(err)}`);
+          })
+          .finally(() => {
+            if (mounted) setIsSyncing(false);
+          });
+      } else {
+        setConfig(loadedCfg);
+      }
     })();
 
     let unsub: (() => void) | undefined;
