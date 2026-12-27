@@ -15,8 +15,21 @@ const ROLLED_HEIGHT = 46;
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let bridgeServer: http.Server | null = null;
+let activeOAuthServer: http.Server | null = null;
 let expandedHeight = 520;
 let isQuitting = false;
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
 
 function ensureSlipDir(): void {
   fs.mkdirSync(PAGES_DIR, { recursive: true });
@@ -341,7 +354,29 @@ async function runDesktopGoogleOAuth(
   clientId: string,
   scopes: string[]
 ): Promise<{ accessToken: string; expiresIn: number; userEmail?: string }> {
+  if (activeOAuthServer) {
+    try {
+      activeOAuthServer.close();
+    } catch {
+      // ignore
+    }
+    activeOAuthServer = null;
+  }
+
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (activeOAuthServer === server) activeOAuthServer = null;
+      try {
+        server.close();
+      } catch {
+        // ignore
+      }
+      fn();
+    };
+
     const server = http.createServer((req, res) => {
       const reqUrl = new URL(req.url ?? '/', 'http://127.0.0.1');
 
@@ -369,10 +404,9 @@ async function runDesktopGoogleOAuth(
         const expiresIn = Number(reqUrl.searchParams.get('expires_in') || '3600');
         res.writeHead(200);
         res.end('ok');
-        server.close();
 
         if (!accessToken) {
-          reject(new Error('Google OAuth 未返回 access_token'));
+          finish(() => reject(new Error('Google OAuth 未返回 access_token')));
           return;
         }
 
@@ -386,17 +420,22 @@ async function runDesktopGoogleOAuth(
           .then((info: unknown) => {
             clearTimeout(infoTimer);
             const email = (info as { email?: string }).email;
-            resolve({ accessToken, expiresIn, userEmail: email });
+            finish(() => resolve({ accessToken, expiresIn, userEmail: email }));
           })
           .catch(() => {
             clearTimeout(infoTimer);
-            resolve({ accessToken, expiresIn });
+            finish(() => resolve({ accessToken, expiresIn }));
           });
         return;
       }
 
       res.writeHead(404);
       res.end();
+    });
+
+    activeOAuthServer = server;
+    server.on('error', (err) => {
+      finish(() => reject(new Error(`本地授权端口 47822 启动失败: ${err.message}`)));
     });
 
     server.listen(47822, '127.0.0.1', () => {
@@ -411,8 +450,7 @@ async function runDesktopGoogleOAuth(
     });
 
     setTimeout(() => {
-      server.close();
-      reject(new Error('Google 登录超时，请重试'));
+      finish(() => reject(new Error('Google 登录超时，请重试')));
     }, 180_000);
   });
 }
