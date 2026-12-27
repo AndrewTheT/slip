@@ -139,13 +139,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </label>
 
-          <div className="setting-row" style={{ marginTop: 4 }}>
-            <span className="setting-desc">
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+              marginTop: 4,
+              paddingTop: 6,
+              borderTop: '1px solid var(--border-color)',
+            }}
+          >
+            <div className="setting-desc" style={{ wordBreak: 'break-all' }}>
               {config.googleDrive.accessToken
                 ? `已连接：${config.googleDrive.userEmail || 'Google 账号'}`
                 : '尚未连接 Google 账号'}
-            </span>
-            <div style={{ display: 'flex', gap: 6 }}>
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
               {config.googleDrive.accessToken && (
                 <button
                   className="pill-btn"

@@ -430,6 +430,7 @@ body,
   max-width: 440px;
   max-height: 86vh;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg-paper);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
@@ -439,6 +440,25 @@ body,
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* Minimal thin scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
 }
 
 .modal-title-row {
