@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { SlipTab, parseTodoLine, toggleTodoAtLine } from '@slip/core';
-import { CheckSquare, Edit3, Eye, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { SlipTab, extractTodosFromTab, parseTodoLine, toggleTodoAtLine } from '@slip/core';
+import { Archive, CheckSquare, Edit3, Eraser, Eye, Trash2, X } from 'lucide-react';
 
 interface PaperEditorProps {
   tab: SlipTab;
   canDeleteTab: boolean;
   onChangeContent: (content: string) => void;
   onQuickAdd: (text: string, asTodo: boolean) => void;
+  onArchiveTabCompleted: () => void;
+  onClearTabCompleted: () => void;
   onDeleteTab: () => void;
 }
 
@@ -15,16 +17,29 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
   canDeleteTab,
   onChangeContent,
   onQuickAdd,
+  onArchiveTabCompleted,
+  onClearTabCompleted,
   onDeleteTab,
 }) => {
   const [mode, setMode] = useState<'paper' | 'markdown'>('paper');
   const [draft, setDraft] = useState('');
+
+  const completedCount = useMemo(
+    () => extractTodosFromTab(tab).filter((t) => t.checked).length,
+    [tab]
+  );
 
   const handleSubmit = (asTodo: boolean) => {
     const clean = draft.trim();
     if (!clean) return;
     onQuickAdd(clean, asTodo);
     setDraft('');
+  };
+
+  const handleDeleteLine = (lineIndex: number) => {
+    const nextLines = tab.content.split(/\r?\n/);
+    nextLines.splice(lineIndex, 1);
+    onChangeContent(nextLines.join('\n'));
   };
 
   const lines = tab.content.split(/\r?\n/);
@@ -54,9 +69,29 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
 
       <div className="editor-toolbar">
         <span>
-          {mode === 'paper' ? '纸张视图（点击复选框勾选）' : 'Markdown 自由编辑'}
+          {mode === 'paper' ? '纸张视图' : 'Markdown 编辑'}
         </span>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {mode === 'paper' && completedCount > 0 && (
+            <>
+              <button
+                className="pill-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px' }}
+                onClick={onArchiveTabCompleted}
+                title="把本页已完成待办归档到「已完成」分页"
+              >
+                <Archive size={12} /> 归档({completedCount})
+              </button>
+              <button
+                className="pill-btn"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px' }}
+                onClick={onClearTabCompleted}
+                title="直接删除本页所有已完成待办"
+              >
+                <Eraser size={12} /> 清除已完成
+              </button>
+            </>
+          )}
           <button
             className="pill-btn"
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 8px' }}
@@ -68,18 +103,24 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
               </>
             ) : (
               <>
-                <Eye size={12} /> 返回纸张视图
+                <Eye size={12} /> 返回纸张
               </>
             )}
           </button>
-          {canDeleteTab && (
+          {mode === 'markdown' && canDeleteTab && (
             <button
-              className="icon-btn"
-              style={{ width: 24, height: 24 }}
+              className="pill-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                padding: '3px 8px',
+                color: '#ef4444',
+              }}
               onClick={onDeleteTab}
               title="删除当前分页"
             >
-              <Trash2 size={13} />
+              <Trash2 size={12} /> 删此页
             </button>
           )}
         </div>
@@ -100,20 +141,29 @@ export const PaperEditor: React.FC<PaperEditorProps> = ({
               const todo = parseTodoLine(line);
               if (todo) {
                 return (
-                  <label key={`${idx}-${line}`} className="paper-todo-row">
-                    <input
-                      type="checkbox"
-                      className="paper-todo-checkbox"
-                      checked={todo.checked}
-                      onChange={() => {
-                        const res = toggleTodoAtLine(tab.content, idx);
-                        onChangeContent(res.content);
-                      }}
-                    />
-                    <span className={`paper-todo-text ${todo.checked ? 'checked' : ''}`}>
-                      {todo.text}
-                    </span>
-                  </label>
+                  <div key={`${idx}-${line}`} className="paper-todo-row">
+                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, flex: 1, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        className="paper-todo-checkbox"
+                        checked={todo.checked}
+                        onChange={() => {
+                          const res = toggleTodoAtLine(tab.content, idx);
+                          onChangeContent(res.content);
+                        }}
+                      />
+                      <span className={`paper-todo-text ${todo.checked ? 'checked' : ''}`}>
+                        {todo.text}
+                      </span>
+                    </label>
+                    <button
+                      className="todo-delete-btn"
+                      onClick={() => handleDeleteLine(idx)}
+                      title="删除此条待办"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
                 );
               }
               if (line.startsWith('# ')) {

@@ -9,6 +9,7 @@ import {
   createTab,
   deleteTab,
   extractAllTodos,
+  parseTodoLine,
   renameTab,
   toggleTodo,
   updateTabContent,
@@ -292,6 +293,26 @@ export const App: React.FC = () => {
                   },
                 ]);
                 persistDoc(next);
+              }}
+              onArchiveTabCompleted={() => {
+                const { doc: next, result } = archiveCompletedTodos(doc, { tab: activeTab.id });
+                persistDoc(next);
+                flashToast(
+                  result.archivedCount > 0
+                    ? `已归档 ${result.archivedCount} 条已完成任务到「${result.archiveTabTitle}」`
+                    : '本页暂无已完成任务'
+                );
+              }}
+              onClearTabCompleted={() => {
+                const remaining = activeTab.content
+                  .split(/\r?\n/)
+                  .filter((line) => {
+                    const p = parseTodoLine(line);
+                    return !(p && p.checked);
+                  })
+                  .join('\n');
+                persistDoc(updateTabContent(doc, activeTab.id, remaining));
+                flashToast('已清除本页所有已完成任务');
               }}
               onDeleteTab={handleDeleteActiveTab}
             />
