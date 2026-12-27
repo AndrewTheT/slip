@@ -186,17 +186,21 @@ export const App: React.FC = () => {
     };
     const signedIn = await signInWithGoogle(draftConfig);
     setConfig(signedIn);
-    flashToast(`已连接 Google 账号：${signedIn.googleDrive.userEmail || '成功'}`);
-    // Immediately run initial sync
+    flashToast(`已连接 Google 账号：${signedIn.googleDrive.userEmail || '授权成功'}`);
+    // Run initial sync asynchronously so login UI finishes immediately
     setIsSyncing(true);
-    try {
-      const res = await runFullGoogleSync(doc, signedIn);
-      setDoc(res.doc);
-      setConfig(res.config);
-      flashToast(`首次同步完成 · ${res.summaryText}`);
-    } finally {
-      setIsSyncing(false);
-    }
+    void runFullGoogleSync(doc, signedIn)
+      .then((res) => {
+        setDoc(res.doc);
+        setConfig(res.config);
+        flashToast(`首次同步完成 · ${res.summaryText}`);
+      })
+      .catch((err) => {
+        flashToast(`同步失败：${err instanceof Error ? err.message : String(err)}`);
+      })
+      .finally(() => {
+        setIsSyncing(false);
+      });
   };
 
   const handleSignOutGoogle = async () => {

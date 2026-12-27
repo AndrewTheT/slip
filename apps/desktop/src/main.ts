@@ -376,15 +376,22 @@ async function runDesktopGoogleOAuth(
           return;
         }
 
+        const controller = new AbortController();
+        const infoTimer = setTimeout(() => controller.abort(), 3000);
         fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
           headers: { Authorization: `Bearer ${accessToken}` },
+          signal: controller.signal,
         })
           .then((r) => (r.ok ? r.json() : {}))
           .then((info: unknown) => {
+            clearTimeout(infoTimer);
             const email = (info as { email?: string }).email;
             resolve({ accessToken, expiresIn, userEmail: email });
           })
-          .catch(() => resolve({ accessToken, expiresIn }));
+          .catch(() => {
+            clearTimeout(infoTimer);
+            resolve({ accessToken, expiresIn });
+          });
         return;
       }
 
